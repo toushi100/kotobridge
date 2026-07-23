@@ -4,7 +4,7 @@ import torch
 import whisper
 import psutil
 from faster_whisper import WhisperModel
-import mlx_whisper  as MLXWhisper
+# import mlx_whisper  as MLXWhisper
 
 @dataclass(frozen=True)
 class ModelType:
