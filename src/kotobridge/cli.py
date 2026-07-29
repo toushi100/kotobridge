@@ -16,7 +16,6 @@ STATUS_MAP = {
 app = typer.Typer()
 db = DB()
 db.connect()
-translator = Translate()
 
 
 
@@ -31,6 +30,7 @@ def translate(path: str ):
         if path is None:
             typer.echo("Please enter a valid file path to translate")
             return None
+        translator = Translate()
         result = translator.transcribe(path)
 
         end_time = time.time()
@@ -56,6 +56,7 @@ def crawl(folder_path: str):
 def resume():
     videos = db.query(f"SELECT * FROM videos WHERE status < {STATUS_MAP['translated']} ORDER BY file_path ASC")
     print(f"Total files to process: {len(videos)}")
+    translator = Translate()
     for video in videos:
         video_id, file_path, language, status = video
         if status == STATUS_MAP["discovered"]:
