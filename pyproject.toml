@@ -6,15 +6,23 @@ authors = [
     {name = "Ahmed Salah",email = "toushi2009@gmail.com"}
 ]
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10,<3.14"
 dependencies = [
     "typer",
     "openai-whisper",
     "psutil",
     "ollama>=0.6.2",
     "faster-whisper>=1.2.1",
-    "mlx-whisper>=0.4.3",
+    "mlx-whisper>=0.4.3; sys_platform == 'darwin'",
+    "nvidia-cublas-cu12>=12.8.4.1",
+    "nvidia-cudnn-cu12>=9,<10",
+    "qwen-asr>=0.0.6",
 ]
+
+[project.optional-dependencies]
+# The vLLM backend is optional. The default Qwen backend uses Transformers,
+# which avoids vLLM's narrower Python/CUDA compatibility requirements.
+qwen-vllm = ["qwen-asr[vllm]>=0.0.6"]
 
 [project.scripts]
 koto = "kotobridge.cli:app"
@@ -28,4 +36,3 @@ where = ["src"]
 [build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
-
