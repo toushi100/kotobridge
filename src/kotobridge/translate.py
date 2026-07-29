@@ -30,7 +30,7 @@ class Translate:
         if self._initialized:
             return
         self.model = Model(model_name)
-        self.loaded_model = self.model.load_model(type=ModelType.QWEN3_ASR)
+        self.loaded_model = self.model.load_model(type=ModelType.WHISPERX)
 
         # self.clear_cache = self.model.clear_cache()
         self.path = None
@@ -38,40 +38,33 @@ class Translate:
     def transcribe(self, path: str):
         self.path = path
         path_or_hf = "mlx-community/whisper-large-v3-mlx"
-        # result = self.loaded_model.transcribe(
-        # path,
-        # language="ja",
-        # # fp16=False,
-        # # verbose=True,
-        # temperature=0.0,
-        # beam_size=5,
-        # best_of=5,
-        # vad_filter=True,
-        # no_speech_threshold=0.8,
-        # condition_on_previous_text=False,
-        # initial_prompt=(
-        # "Japanese anime subtitles. "
-        # "Dialogue between characters. "
-        # "Japanese names and honorifics such as -san, -kun, -sama, -chan. "
-        # "Senpai, Sensei."
-        # ),
-        # )
-
         result = self.loaded_model.transcribe(
             path,
-            language=["Japanese"],
-            return_time_stamps=True,
+            language="ja",
+            # fp16=False,
+            # verbose=True,
+            temperature=0.0,
+            beam_size=5,
+            best_of=5,
+            vad_filter=True,
+            no_speech_threshold=0.8,
+            condition_on_previous_text=False,
+            initial_prompt=(
+                "Japanese anime subtitles. "
+                "Dialogue between characters. "
+                "Japanese names and honorifics such as -san, -kun, -sama, -chan. "
+                "Senpai, Sensei."
+            ),
         )
 
+        # result = self.loaded_model.transcribe(path, language=["Japanese"])
         # print(f"Translated text:\n{result}")
-
-        raw_segments = result[0].time_stamps.items
-        print(f"Raw segments:\n{raw_segments}")
+        # alignement = self.model.align_text(result[0].text, self.path)
+        # print(f"Alignement:\n{alignement}")
         # breakpoint()
+        # raw_segments = result[0].time_stamps.items
+        # print(f"Raw segments:\n{raw_segments}")
 
-        # Qwen ASR returns ``ForcedAlignItem`` instances, not dictionaries.
-        # Keep this normalization here so the SRT writer receives our stable
-        # internal representation regardless of the ASR backend used.
         segments = [
             ForcedAlignItem(
                 start=float(item.start_time),
@@ -80,11 +73,11 @@ class Translate:
             )
             for item in raw_segments
         ]
-        for item in raw_segments:
-            print(f"Start time:{item.start_time}")
-            print(f"End time:{item.end_time}")
-            print(f"Text:{item.text}")
-            print("\n")
+        # for item in raw_segments:
+        #     print(f"Start time:{item.start_time}")
+        #     print(f"End time:{item.end_time}")
+        #     print(f"Text:{item.text}")
+        #     print("\n")
         transcription_output_path = (
             self.path.replace(".mp4", ".ja.srt")
             .replace(".mkv", ".ja.srt")
