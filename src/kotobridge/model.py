@@ -4,7 +4,8 @@ import torch
 import whisper
 import psutil
 from faster_whisper import WhisperModel
-from qwen_asr import Qwen3ASRModel
+from qwen_asr import Qwen3ASRModel, Qwen3ForcedAligner
+import whisperx
 
 
 @dataclass(frozen=True)
@@ -12,6 +13,7 @@ class ModelType:
     FASTER_WHISPER = "faster-whisper"
     WHISPER = "whisper"
     MLX_WHISPER = "mlx-whisper"
+    WHISPERX = "whisperx"
     QWEN3_ASR = "Qwen3-ASR-1.7B"
 
 
@@ -35,6 +37,8 @@ class Model:
             return self.load_mlx_whisper()
         elif type == ModelType.QWEN3_ASR:
             return self.load_qwen3_asr()
+        elif type == ModelType.WHISPERX:
+            return self.load_whisperx()
         else:
             raise ValueError(f"Invalid model type: {type}")
 
@@ -42,6 +46,11 @@ class Model:
         self.model = WhisperModel(
             self.model_name, device=self.specs["device"], compute_type="float16"
         )
+        print(f"Model Name: {self.model_name}")
+        return self.model
+
+    def load_whisperx(self):
+        self.model = whisperx.load_model(self.model_name, device=self.specs["device"])
         print(f"Model Name: {self.model_name}")
         return self.model
 
@@ -58,21 +67,34 @@ class Model:
         return self.model
 
     def load_qwen3_asr(self):
-        self.model = Qwen3ASRModel.LLM(
-            model="Qwen/Qwen3-ASR-1.7B",
-            gpu_memory_utilization=0.7,
-            max_model_len=16384,
-            max_inference_batch_size=128,  # Batch size limit for inference. -1 means unlimited. Smaller values can help avoid OOM.
-            max_new_tokens=4096,  # Maximum number of tokens to generate. Set a larger value for long audio input.
-            forced_aligner="Qwen/Qwen3-ForcedAligner-0.6B",
-            forced_aligner_kwargs=dict(
-                dtype=torch.bfloat16,
-                device_map="cuda:0",
-                # attn_implementation="flash_attention_2",
-
-            ),
+        # self.model = Qwen3ASRModel.LLM(
+        #     model="Qwen/Qwen3-ASR-1.7B",
+        #     gpu_memory_utilization=0.7,
+        #     max_model_len=16384,
+        #     max_inference_batch_size=128,  # Batch size limit for inference. -1 means unlimited. Smaller values can help avoid OOM.
+        #     max_new_tokens=4096,  # Maximum number of tokens to generate. Set a larger value for long audio input.
+        # )
+        self.model = Qwen3ASRModel.from_pretrained(
+            "Qwen/Qwen3-ASR-1.7B",
+            dtype=torch.bfloat16,
+            device_map="cuda:0",
         )
+        print(f"Model Name: {self.model_name}")
         return self.model
+
+    def align_text(self, text: str, path: str):
+        aligner = Qwen3ForcedAligner.from_pretrained(
+            "Qwen/Qwen3-ForcedAligner-0.6B",
+            dtype=torch.bfloat16,
+            device_map="cuda:0",
+        )
+        results = aligner.align(
+            audio=path,
+            text=text,
+            language="Japanese",
+        )
+
+        return results
 
     def detect_system_specs(self):
         self.specs = {
@@ -97,7 +119,7 @@ class Model:
             return 0
         elif self.specs["device"] == "cuda":
             return torch.cuda.get_device_properties(0).total_memory
-        else: 
+        else:
             return None
 
     def clear_cache(self):
