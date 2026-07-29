@@ -17,6 +17,7 @@ dependencies = [
     "nvidia-cublas-cu12>=12.8.4.1",
     "nvidia-cudnn-cu12>=9,<10",
     "qwen-asr>=0.0.6",
+    "whisperx>=3.7.2",
 ]
 
 [project.optional-dependencies]
