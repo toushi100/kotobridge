@@ -1,6 +1,19 @@
 # kotobridge
 
-## Setup with uv
+Transcribe Japanese media and generate translated subtitle files.
+
+For every video/audio file, kotobridge produces:
+
+- `<name>.ja.srt` — transcription (mlx-whisper on Apple Silicon)
+- `<name>.en.srt` — English translation (local LLM via Ollama or mlx-lm)
+- `<name>.ar.srt` — Arabic translation (same LLM)
+
+Discovered files are tracked in a SQLite database at
+`~/.kotobridge/kotobridge.db`, so re-running on a folder only picks up
+new or unfinished work. Set `KOTOBRIDGE_DB` or pass `--db` to use a
+different location.
+
+## Setup
 
 ```bash
 uv python install 3.11
@@ -9,9 +22,48 @@ source .venv/bin/activate
 uv sync
 ```
 
-Run:
+Translation backends:
+
+- `--engine llamacpp` (default) — a running llama.cpp server with an
+  OpenAI-compatible API (default `http://localhost:9931`, override with
+  `--host`). The model id is auto-detected from `/v1/models`.
+- `--engine ollama` — a running Ollama server with the model pulled,
+  e.g. `ollama pull gemma3:4b`.
+- `--engine mlx` — an mlx-lm model loaded on-device, e.g.
+  `mlx-community/gemma-3-4b-it-4bit`.
+
+## Usage
 
 ```bash
-uv run koto --help
-uv run koto translate "/path/to/audio.mp3"
+# single file -> ep01.ja.srt, ep01.en.srt, ep01.ar.srt
+uv run koto translate "/path/to/ep01.mp4"
+
+# folder: discover all media (recursively), then process the queue
+uv run koto translate "/path/to/anime"
+
+# or as separate steps
+uv run koto crawl "/path/to/anime"
+uv run koto resume
+
+# inspect / maintain the job database
+uv run koto status
+uv run koto resume --retry-failed
+uv run koto clear-db --yes
+```
+
+Options:
+
+- `--engine llamacpp|ollama|mlx` — translator backend (default `llamacpp`)
+- `--model <name>` — translator model (auto-detected for llamacpp)
+- `--host <url>` — llamacpp base URL or ollama host
+- `--asr-model <hf-repo>` — whisper model (default `mlx-community/whisper-large-v3-mlx`)
+- `--targets en,ar` — target languages (default `en,ar`)
+- `--glossary file` — `ja=term` lines for fixed name/term translations
+- `--force` — regenerate .srt files that already exist
+- `--retry-failed` — include previously failed jobs
+
+## Development
+
+```bash
+uv run pytest
 ```

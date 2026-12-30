@@ -34,3 +34,6 @@ htmlcov/
 
 # SQLite database files
 *.db
+
+# Downloaded model weights
+models/
