@@ -1,32 +1,65 @@
-#this class is responsible for crawling the folder and getting all the video and audio files in it and in subfolders and logs them to the console
+"""Recursive media discovery.
+
+walks a folder tree and registers every audio/video file in the
+database so discovered work survives across runs.
+"""
+
+from __future__ import annotations
+
 import os
-class Crawler:
-    def __init__(self, folder_path, db):
-        self.folder_path = folder_path
-        self.files = []
-        self.db = db
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Iterator, Optional
 
-    def crawl(self):
-        for root, dirs, files in os.walk(self.folder_path):
-            for file in files:
-                file_path = os.path.join(root, file)
-                if file_path.endswith(('.mp4', '.mkv', '.avi', '.mov', '.flv', '.wmv', '.mp3', '.wav', '.aac')):
-                    if not self.__exists_in_db(self.db, file_path):
-                        self.files.append(file_path)
-                        print(f"Found file: {file_path}")
-        
-        return self
+from .db import Database
 
-    def get_count(self):
+MEDIA_EXTENSIONS = {
+    ".mp4", ".mkv", ".avi", ".mov", ".flv", ".wmv", ".webm", ".m4v",
+    ".mp3", ".wav", ".aac", ".m4a", ".flac", ".ogg", ".opus",
+}
+
+
+def iter_media_files(root: os.PathLike | str) -> Iterator[Path]:
+    """Yield media files under root, sorted for deterministic ordering."""
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames.sort()
+        for name in sorted(filenames):
+            path = Path(dirpath) / name
+            if path.suffix.lower() in MEDIA_EXTENSIONS:
+                yield path
+
+
+@dataclass
+class CrawlStats:
+    new: int = 0
+    reset: int = 0
+    unchanged: int = 0
+    files: list[Path] = field(default_factory=list)
+
+    @property
+    def total(self) -> int:
         return len(self.files)
-    
-    def store_discovered_files(self):
-        for file_path in self.files:
-            self.db.insert(f"INSERT INTO videos (file_path, status) VALUES ('{file_path}', 0)")
 
-    def __exists_in_db(self, db, file_path):
-        existing_files = db.query(f"SELECT file_path FROM videos WHERE file_path = '{file_path}'")
-        if existing_files:
-            print(f"File already exists in database: {file_path}")
-            return True
-        return False
+
+def crawl(
+    db: Database,
+    folder: os.PathLike | str,
+    asr_model: str,
+    translator: str,
+    translator_model: Optional[str],
+) -> CrawlStats:
+    stats = CrawlStats()
+    for path in iter_media_files(folder):
+        resolved = str(path.resolve())
+        stat = path.stat()
+        outcome = db.upsert_video(
+            resolved,
+            size=stat.st_size,
+            mtime=stat.st_mtime,
+            asr_model=asr_model,
+            translator=translator,
+            translator_model=translator_model,
+        )
+        setattr(stats, outcome, getattr(stats, outcome) + 1)
+        stats.files.append(path)
+    return stats

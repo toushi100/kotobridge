@@ -1,7 +1,7 @@
 [project]
 name = "kotobridge"
-version = "0.1.0"
-description = ""
+version = "0.2.0"
+description = "Transcribe Japanese media and translate subtitles"
 authors = [
     {name = "Ahmed Salah",email = "toushi2009@gmail.com"}
 ]
@@ -9,11 +9,14 @@ readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
     "typer",
-    "openai-whisper",
-    "psutil",
     "ollama>=0.6.2",
-    "faster-whisper>=1.2.1",
     "mlx-whisper>=0.4.3",
+    "mlx-lm>=0.29.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
 ]
 
 [project.scripts]
