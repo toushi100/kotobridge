@@ -2,6 +2,8 @@
 
 Transcribe Japanese media and generate translated subtitle files.
 
+📖 [How to Generate Subtitles for Any Japanese Media File Locally, for Free](https://medium.com/@ahmed.m.salah1995/how-to-generate-subtitles-for-any-japanese-media-file-locally-for-free-07d8d808aa99) — the story behind this project.
+
 For every video/audio file, kotobridge produces:
 
 - `<name>.ja.srt` — transcription (mlx-whisper on Apple Silicon)
